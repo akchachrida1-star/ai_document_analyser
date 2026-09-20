@@ -1,0 +1,70 @@
+# =========================
+# Python / FastAPI
+# =========================
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment / secrets
+.env
+
+# Uploaded files
+uploads/
+
+# Logs
+*.log
+
+
+# =========================
+# Flutter / Dart
+# =========================
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Flutter generated files
+**/doc/api/
+**/ios/Flutter/.last_build_id
+
+# Flutter symbols / obfuscation
+app.*.symbols
+app.*.map.json
+
+
+# =========================
+# IDEs
+# =========================
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code
+# Uncomment if you don't want to commit VS Code settings
+# .vscode/
+
+
+# =========================
+# Android
+# =========================
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+
+# =========================
+# Miscellaneous
+# =========================
+*.class
+*.swp
+.DS_Store
+.atom/
+.history/
+.svn/
+.swiftpm/
+migrate_working_dir/
