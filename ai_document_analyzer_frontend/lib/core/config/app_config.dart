@@ -1,0 +1,8 @@
+// app_config.dart
+class AppConfig {
+  static const String baseUrl =
+  String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://localhost:8000',
+  );
+}
