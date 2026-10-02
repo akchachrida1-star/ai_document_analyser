@@ -162,7 +162,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             TextButton(
                               onPressed: isLoading
                                   ? null
-                                  : () => context.goNamed('register'),
+                                  : () => context.push('register'),
                               child: const Text('Create account'),
                             ),
                           ],

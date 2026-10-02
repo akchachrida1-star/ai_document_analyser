@@ -29,7 +29,7 @@ The application is composed of three main parts:
 ┌─────────────────────┐
 │   Flutter Frontend   │
 │                       │
-│  Mobile / Desktop     │
+│  Web / Desktop     │
 └──────────┬────────────┘
            │ HTTP / REST API
            ▼
