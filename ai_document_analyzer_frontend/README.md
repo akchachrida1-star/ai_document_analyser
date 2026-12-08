@@ -32,7 +32,17 @@ FastAPI Backend
        +-- Ollama
 ```
 
-This repository contains only the Flutter frontend. The backend is maintained separately.
+This folder contains the Flutter frontend. The backend is in `../backend`.
+
+## Run with Docker (recommended)
+
+From the project root:
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:3000. Flutter does not need to be installed. The sections below are only for development without Docker.
 
 ---
 
@@ -78,8 +88,8 @@ Resolve any important issues reported by `flutter doctor` before running the app
 ### 1. Clone the repository
 
 ```bash
-git clone <FRONTEND_REPOSITORY_URL>
-cd ai-document-analyzer
+git clone <repository-url>
+cd ai_document_analyser/ai_document_analyzer
 ```
 
 ### 2. Install dependencies
@@ -94,7 +104,7 @@ flutter pub get
 
 The Flutter application requires the FastAPI backend to be running. Make sure the backend is started before launching the application.
 
-The backend repository contains its own setup instructions.
+See `../README.md` for how to start the backend.
 
 The frontend must be configured to use the correct backend API URL, for example:
 
@@ -253,7 +263,7 @@ flutter build apk --release
 The generated APK can be found under:
 
 ```text
-build/app/outputs/flutter-apk/release/
+build/app/outputs/flutter-apk/
 ```
 
 ### Android App Bundle
@@ -318,9 +328,7 @@ Verify that:
 
 ## Related Project
 
-Backend: FastAPI + PostgreSQL + Ollama
-
-The backend is maintained in a separate repository.
+Backend: FastAPI + PostgreSQL + Ollama, in `../backend`.
 
 ---
 

@@ -1,27 +1,42 @@
 services:
+  # Creates .env from .env.example on the first run (never overwrites it)
+  env-init:
+    image: alpine:3.20
+    volumes:
+      - .:/project
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f /project/.env ]; then
+          echo ".env already exists"
+        else
+          cp /project/.env.example /project/.env && echo ".env created"
+        fi
+
   postgres:
     image: postgres:16
     container_name: postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_document_analyzer}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ai_document_analyzer}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   ollama:
     image: ollama/ollama:latest
     container_name: ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
@@ -38,13 +53,14 @@ services:
       ollama:
         condition: service_healthy
     command:
+      - "--fail-with-body"
       - "-X"
       - "POST"
       - "http://ollama:11434/api/pull"
       - "-H"
       - "Content-Type: application/json"
       - "-d"
-      - '{"name":"llama3.1","stream":false}'  
+      - '{"name":"${OLLAMA_MODEL:-llama3.1}","stream":false}'
 
   backend:
     build:
@@ -52,29 +68,56 @@ services:
       dockerfile: dockerfile
     container_name: backend
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ai_document_analyzer}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_document_analyzer}
+      SECRET_KEY: ${SECRET_KEY:-change-this-secret-key}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      UPLOAD_DIR: ${UPLOAD_DIR:-uploads}
+      ALLOWED_EXTENSIONS: '${ALLOWED_EXTENSIONS:-[".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg"]}'
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-20971520}
       OLLAMA_BASE_URL: http://ollama:11434
-      SECRET_KEY: ${SECRET_KEY}
-      ALGORITHM: ${ALGORITHM}
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
-      UPLOAD_DIR: ${UPLOAD_DIR}
-      MAX_FILE_SIZE: ${MAX_FILE_SIZE}
-      OLLAMA_MODEL: ${OLLAMA_MODEL}
-      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-600}
+    command:
+      - sh
+      - -c
+      - |
+        python -m app.scripts.init_db &&
+        { python -m app.scripts.seed_db || echo "WARNING: seeding failed or was already done"; } &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
     volumes:
-      - ./backend/uploads:/code/uploads
+      - ./backend/uploads:/app/uploads
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
+      env-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       ollama-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./ai_document_analyzer_frontend
+      args:
+        API_URL: http://localhost:8000
+    container_name: frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

@@ -1,388 +1,129 @@
 # AI Document Analyzer
 
-An AI-powered document analysis application that allows users to upload documents, extract their content, generate AI-powered summaries, translate documents, and interact with them through an AI chat.
+Upload documents, extract their text, summarize and translate them, and chat with them using a local AI model.
 
 ## Features
 
-- User authentication
-- Document upload
-- Text extraction from:
-  - PDF
-  - DOCX
-  - TXT
-  - PNG
-  - JPG / JPEG
-- AI-powered document analysis and summarization
-- Document translation
-- AI chat for asking questions about documents
+- User authentication and admin dashboard
+- Upload of PDF, DOCX, TXT, PNG, JPG/JPEG
+- Text extraction (including OCR in English, French and Arabic)
+- AI summaries, translation and document chat
 - User-specific document storage
-- Admin dashboard
-- PostgreSQL database
-- Dockerized backend, PostgreSQL, and Ollama
-- Document processing and error handling
 
 ## Architecture
 
-The application is composed of three main parts:
-
 ```text
-┌─────────────────────┐
-│   Flutter Frontend   │
-│                       │
-│  Web / Desktop     │
-└──────────┬────────────┘
-           │ HTTP / REST API
-           ▼
-┌───────────────────────┐
-│    FastAPI Backend     │
-│                        │
-│  Authentication        │
-│  Document Processing   │
-│  AI Operations         │
-│  Chat                  │
-└──────┬────────┬────────┘
-       │        │
-       ▼        ▼
-┌──────────┐  ┌──────────────┐
-│PostgreSQL│  │    Ollama    │
-│ Database │  │   llama3.1   │
-└──────────┘  └──────────────┘
+Browser
+   |
+   v
+Flutter Web (Nginx)  :3000
+   |  REST API
+   v
+FastAPI              :8000
+   |            |
+   v            v
+PostgreSQL    Ollama (llama3.1)
 ```
 
 ## Technologies
 
-### Frontend
-- Flutter
-- Dart
-- Riverpod
-- GoRouter
-- Dio
+- **Frontend:** Flutter, Dart, Riverpod, GoRouter, Dio
+- **Backend:** Python, FastAPI, SQLAlchemy, Alembic, Pydantic, Uvicorn
+- **Database:** PostgreSQL 16
+- **AI:** Ollama, llama3.1
+- **Infrastructure:** Docker, Docker Compose, Nginx
 
-### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- Alembic
-- Pydantic
-- Uvicorn
-
-### Database
-- PostgreSQL
-
-### AI
-- Ollama
-- llama3.1
-
-### Infrastructure
-- Docker
-- Docker Compose
-
-## Project Structure
+## Project structure
 
 ```text
-ai-document-analyzer/
-│
-├── backend/
-│   ├── app/
-│   ├── uploads/
-│   ├── alembic/
-│   ├── docker-compose.yml
-│   ├── dockerfile
-│   ├── requirements.txt
-│   └── .env.example
-│
-├── frontend/
-│   └── ...
-│
-├── .gitignore
+ai_document_analyser/
+├── ai_document_analyzer/   # Flutter app (Dockerfile, nginx.conf)
+├── backend/                # FastAPI app (dockerfile)
+├── docs/
+├── .env.example
+├── docker-compose.yml
 └── README.md
 ```
 
 ## Requirements
 
-Before running the project, install:
-
 - Git
-- Docker Desktop
-- Flutter SDK
+- Docker Desktop (running)
+- Several GB of free disk space and ideally 8 GB of RAM or more for the AI model
 
-Docker will automatically provide:
+You do **not** need to install Flutter, Python, PostgreSQL or Ollama.
 
-- PostgreSQL
-- Ollama
-- llama3.1
-
-You do not need to install PostgreSQL or Ollama manually.
-
-## Backend Setup
-
-### 1. Clone the repository
+## Quick start
 
 ```bash
 git clone <repository-url>
-cd ai-document-analyzer
+cd ai_document_analyser
+docker compose up --build
 ```
 
-### 2. Configure environment variables
+This automatically:
 
-Go to the backend directory:
+1. Creates `.env` from `.env.example` if it does not exist
+2. Starts PostgreSQL and Ollama
+3. Downloads the AI model
+4. Applies database migrations and seeds the users
+5. Starts the API, then builds and serves the web app
+
+The **first run is slow** (model download and Flutter build).
+
+| Service  | URL                        |
+|----------|----------------------------|
+| Web app  | http://localhost:3000      |
+| API docs | http://localhost:8000/docs |
+
+## Demo accounts
+
+| Role  | Username | Password |
+|-------|----------|----------|
+| Admin | admin    | admin123 |
+| User  | mona     | mona1234 |
+
+These are for local demonstration only.
+
+## Configuration
+
+Edit `.env`, then run `docker compose up -d --build`. Before any real deployment, change `SECRET_KEY`, all passwords and the demo accounts. Never commit `.env`.
+
+Ports are bound to `127.0.0.1`, so the app is only reachable from this computer.
+
+Changing `POSTGRES_PASSWORD` after the first run does not update the existing database.
+
+## Useful commands
 
 ```bash
-cd backend
+docker compose up -d --build     # run in the background
+docker compose ps                # service status
+docker compose logs -f backend   # backend logs
+docker compose logs ollama-init  # model download result
+docker compose exec ollama ollama list
+docker compose down              # stop, keep data
+docker compose down -v           # stop and DELETE database and models
 ```
 
-Copy the example environment file:
-
-```bash
-cp .env.example .env
-```
-
-On Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Open `.env` and change the values marked as necessary.
-
-Example:
-
-```env
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your_password
-POSTGRES_DB=ai_document_analyzer
-
-SECRET_KEY=change_this_to_a_random_secret_key
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
-UPLOAD_DIR=uploads
-MAX_FILE_SIZE=20971520
-
-OLLAMA_MODEL=llama3.1
-OLLAMA_TIMEOUT=120
-```
-
-The `.env` file contains local configuration and secrets and should not be committed to Git.
-
-### 3. Start the backend services
-
-From the backend directory:
-
-```bash
-# Build and start
-docker compose up -d --build
-
-docker-compose exec backend python -m app.scripts.seed_db
-```
-you get Admin:
-username : admin
-password : admin123
-
-new normal user:
-username : mona
-password : mona1234
-
-
-Docker Compose will start:
-
-- PostgreSQL
-- Ollama
-- Ollama model initialization
-- FastAPI backend
-
-The first startup may take several minutes because the llama3.1 model needs to be downloaded.
-
-The model is stored in a Docker volume and does not need to be downloaded again on every restart.
-
-### 4. Check the services
-
-```bash
-docker compose ps
-```
-
-You should see the services running.
-
-To view backend logs:
-
-```bash
-docker compose logs backend
-```
-
-To view Ollama initialization:
-
-```bash
-docker compose logs ollama-init
-```
-
-### 5. Open the API documentation
-
-Once the backend is running, open:
-
-```
-http://localhost:8000/docs
-```
-
-This opens the FastAPI Swagger documentation.
-
-## Frontend Setup
-
-Open another terminal and go to the Flutter project:
-
-```bash
-cd frontend
-```
-
-Install dependencies:
-
-```bash
-flutter pub get
-```
-
-Then run the application:
-
-```bash
-flutter run
-```
-
-Make sure the frontend is configured to communicate with the backend running at:
-
-```
-http://localhost:8000
-```
-
-## Database Migrations
-
-Database migrations are managed using Alembic.
-
-To apply migrations inside the backend container:
-
-```bash
-docker compose exec backend alembic upgrade head
-```
-
-If migrations are already applied, no additional action is required.
-
-## Stopping the Project
-
-To stop the services:
-
-```bash
-docker compose down
-```
-
-This stops and removes the containers while preserving the PostgreSQL and Ollama data stored in Docker volumes.
-
-To remove the containers and their stored data:
-
-```bash
-docker compose down -v
-```
-
-**Warning:** `docker compose down -v` deletes the PostgreSQL database and downloaded Ollama model.
-
-## Data Storage
-
-Uploaded documents are stored locally in:
-
-```
-backend/uploads/
-```
-
-PostgreSQL data is stored in the Docker volume:
-
-```
-postgres_data
-```
-
-Ollama models are stored in:
-
-```
-ollama_data
-```
-
-These files are not committed to the Git repository.
-
-## API
-
-The backend exposes a REST API.
-
-Main API areas include:
-
-- Authentication
-- Documents
-- Analysis
-- Translation
-- Chat
-- Administration
-
-Interactive API documentation is available at:
-
-```
-http://localhost:8000/docs
-```
-
-## Security
-
-Sensitive configuration is stored in environment variables.
-
-The following should never be committed to the repository:
-
-- `.env`
-- Database passwords
-- Secret keys
-- API keys
-- Authentication tokens
-- Uploaded user documents
-
-A `.env.example` file is provided as a template.
+## Data storage
+
+- Uploaded documents: `backend/uploads/`
+- Database: `postgres_data` volume
+- AI models: `ollama_data` volume
 
 ## Troubleshooting
 
-### Check all services
+- **Port already in use:** stop any local PostgreSQL (5432) or Ollama (11434).
+- **Password authentication failed:** an old database volume has another password. `docker compose down -v` fixes it but deletes the data.
+- **Web app cannot reach the API:** check that CORS in the backend allows `http://localhost:3000`.
+
+## Development without Docker (frontend)
 
 ```bash
-docker compose ps
+cd ai_document_analyzer
+flutter pub get
+flutter run
 ```
-
-### View backend logs
-
-```bash
-docker compose logs backend
-```
-
-### View Ollama logs
-
-```bash
-docker compose logs ollama
-```
-
-### Check installed AI models
-
-```bash
-docker exec -it ollama ollama list
-```
-
-### Restart the project
-
-```bash
-docker compose down
-docker compose up -d
-```
-
-## Development
-
-The project follows a separation between:
-
-```
-Presentation
-     ↓
-API / Business Logic
-     ↓
-Database / AI Services
-```
-
-The Flutter application handles the user interface and client-side state management, while the FastAPI backend handles authentication, document processing, database operations, AI operations, and communication with Ollama.
 
 ## Author
 
